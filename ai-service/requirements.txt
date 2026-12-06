@@ -1,0 +1,20 @@
+fastapi==0.115.*
+uvicorn[standard]==0.32.*
+sse-starlette==2.1.*
+pydantic-settings>=2.10.1,<3.0
+pyjwt==2.10.*
+
+langchain-core>=1.0,<2.0
+langgraph>=1.0,<2.0
+langgraph-checkpoint-redis>=0.6,<1.0  # 未安装/Redis 未启动时自动降级为 MemorySaver
+langchain-deepseek>=1.0,<2.0
+
+langchain-chroma>=0.2
+langchain-community>=0.4
+langchain-text-splitters>=0.3
+chromadb>=0.5,<0.7
+rank-bm25>=0.2           # 预留：混合检索（向量 + BM25 + RRF）
+
+httpx>=0.27
+
+# 仅评测/测试环境见 requirements-dev.txt（pytest / ragas 不进入运行镜像）

@@ -1,0 +1,107 @@
+# 完整栈：MySQL + Redis + Java BFF + Python AI + Nginx 前端
+# 用法：
+#   cp .env.example .env            # 必做：替换 APP_JWT_SECRET / APP_INTERNAL_SECRET（>= 32 字节）
+#   docker compose up -d --build    # 缺少密钥或仍为示例值时 compose / 后端会直接拒绝启动
+#   浏览器访问 http://localhost:8088
+# 说明：本地开发也可只用 docker-compose.infra.yml 启动 Redis，其余服务本机运行
+name: car-rental-stack
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: car-rental-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-change-me}
+      MYSQL_DATABASE: car_rental
+      TZ: Asia/Shanghai
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci
+    # 仅容器网络可达；本机调试请用 docker exec 或临时端口映射
+    expose:
+      - "3306"
+    volumes:
+      - ./docker-data/mysql:/var/lib/mysql
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD:-change-me}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: docker.m.daocloud.io/redis/redis-stack-server:7.2.0-v10
+    container_name: car-rental-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-change-me}
+    command: redis-stack-server --requirepass ${REDIS_PASSWORD:-change-me}
+    expose:
+      - "6379"
+    volumes:
+      - ./docker-data/redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: car-rental-backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: car_rental
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-change-me}
+      # 容器栈按生产口径启动：SecretGuard 会拒绝默认/示例密钥（R-01）
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      APP_ENV: production
+      # 两个密钥没有默认值：未在 .env 提供时 compose 直接报错，避免带公开密钥上线
+      # Java 与 Python 共用同一个内部密钥
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?APP_JWT_SECRET 未配置，请复制 .env.example 为 .env 并替换为随机值}
+      APP_INTERNAL_SECRET: ${APP_INTERNAL_SECRET:?APP_INTERNAL_SECRET 未配置，请复制 .env.example 为 .env 并替换为随机值}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-change-me}
+      AI_BASE_URL: http://ai-service:8000
+      SWAGGER_ENABLED: "false"
+      TZ: Asia/Shanghai
+    expose:
+      - "8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  ai-service:
+    build: ./ai-service
+    container_name: car-rental-ai
+    restart: unless-stopped
+    environment:
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      INTERNAL_JWT_SECRET: ${APP_INTERNAL_SECRET:?APP_INTERNAL_SECRET 未配置，请复制 .env.example 为 .env 并替换为随机值}
+      APP_ENV: production
+      JAVA_BASE_URL: http://backend:8080
+      REDIS_URL: redis://:${REDIS_PASSWORD:-change-me}@redis:6379/0
+      CHROMA_DIR: /app/data/chroma
+    volumes:
+      - ./docker-data/chroma:/app/data/chroma
+    expose:
+      - "8000"
+    depends_on:
+      - backend
+      - redis
+
+  frontend:
+    build: ./frontend
+    container_name: car-rental-frontend
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    depends_on:
+      - backend

@@ -1,0 +1,74 @@
+server:
+  port: 8080
+  shutdown: graceful
+  # 容器部署时经 Nginx 反向代理：让 request.getRemoteAddr() 解析 X-Forwarded-For，
+  # 合同签署 IP、登录限流等才有真实的客户端地址（R-14）；本地直连不受影响
+  forward-headers-strategy: native
+
+spring:
+  application:
+    name: car-rental-backend
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:car_rental}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:change-me}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      # 6379 被其它项目的容器占用，本项目的 Redis 容器映射在 6380
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+      timeout: 2s
+  jackson:
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    path: /swagger-ui.html
+
+knife4j:
+  enable: ${SWAGGER_ENABLED:true}
+  setting:
+    language: zh_cn
+
+app:
+  jwt:
+    # 生产环境务必通过 APP_JWT_SECRET 注入（>=32 字节），默认值仅供本地开发
+    secret: ${APP_JWT_SECRET:car-rental-dev-secret-key-please-change-32bytes}
+    ttl-seconds: 7200
+  internal:
+    # 与 Python 侧 INTERNAL_JWT_SECRET 保持一致，生产通过 APP_INTERNAL_SECRET 注入
+    secret: ${APP_INTERNAL_SECRET:internal-service-secret-please-change-32b}
+    audience: ai
+    # 有效期必须覆盖整条 SSE 流（最长 300s）：Python 在流式过程中要用同一个 token 回调 /internal/**，
+    # 60s 时慢模型的第二轮工具调用就会 401（R-04）。内部接口只在容器网络可达，放宽到 300s 风险可控
+    ttl-seconds: 300
+  ai:
+    # 容器内通过 AI_BASE_URL 指向 ai-service:8000；本地默认 localhost:8000
+    base-url: ${AI_BASE_URL:http://localhost:8000}
+  cors:
+    # 逗号分隔；生产改为实际前端域名
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
+  swagger:
+    # 容器/生产环境通过 SWAGGER_ENABLED=false 关闭接口文档
+    enabled: ${SWAGGER_ENABLED:true}
+
+logging:
+  level:
+    com.carrental: info

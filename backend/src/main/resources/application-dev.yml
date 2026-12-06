@@ -1,0 +1,4 @@
+# 本地开发：仅在 dev profile 下打印 SQL，避免生产日志膨胀与敏感数据落盘
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

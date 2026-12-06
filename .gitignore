@@ -1,0 +1,36 @@
+# 本地环境变量
+.env
+
+# 运行时数据
+docker-data/
+docker-data-*/
+
+# 运行日志
+backend/*.log
+ai-service/*.log
+
+# 构建产物
+backend/target/
+frontend/dist/
+frontend/node_modules/
+ai-service/__pycache__/
+ai-service/.venv/
+ai-service/data/chroma/
+*.pyc
+.pytest_cache/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# 本地工具与评测目录（不属于交付物）
+.workbuddy/
+.jbeval/
+.screenshots/
+
+# 任意层级的环境变量文件（示例文件保留）
+**/.env
+!**/.env.example
