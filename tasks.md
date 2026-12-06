@@ -59,7 +59,7 @@
 **改动**
 1. `app.jwt.secret` → `${APP_JWT_SECRET:car-rental-dev-secret-key-please-change-32bytes}`；
    `app.internal.secret` → `${APP_INTERNAL_SECRET:internal-service-secret-please-change-32b}`；
-   `spring.datasource.password` → `${DB_PASSWORD:change-me}`（已具备，保留默认仅本地）。
+   `spring.datasource.password` → `${DB_PASSWORD:change-me}`（占位，真实口令由 `.env` 或环境变量注入）。
 2. compose 的 backend 增加 `APP_JWT_SECRET`、`APP_INTERNAL_SECRET`；ai-service 的 `INTERNAL_JWT_SECRET` 改为 `${INTERNAL_JWT_SECRET}`，与后端同源。
 3. 新增 `SecretGuard`（`@PostConstruct`）：长度 < 32 或等于默认值且 `spring.profiles.active=prod` 时抛异常阻止启动。
 4. `.env.example` 列出 6 个变量；`.env` 与 `docker-data/` 加入 `.gitignore`。

@@ -75,7 +75,7 @@
 
 **证据**
 - [application.yml](backend/src/main/resources/application.yml#L46-L55)：`app.jwt.secret`、`app.internal.secret` 为字面量，**没有 `${...}` 占位**。
-- [application.yml](backend/src/main/resources/application.yml#L9-L11)：数据库口令默认 `change-me` 硬编码。
+- [application.yml](backend/src/main/resources/application.yml#L9-L11)：数据库口令默认值曾以明文硬编码，现已改为 `change-me` 占位，真实口令由 `DB_PASSWORD` 注入。
 - [docker-compose.yml](docker-compose.yml#L73)：AI 侧 `INTERNAL_JWT_SECRET` 写死为与后端默认值相同的字符串。
 - [InternalAuthFilter.java](backend/src/main/java/com/carrental/security/InternalAuthFilter.java#L42-L57)：`/internal/**` 仅凭该 HS256 密钥放行，`sub` 直接作为 `userId`。
 

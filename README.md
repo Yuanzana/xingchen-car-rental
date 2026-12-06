@@ -163,6 +163,7 @@ mysql -u root -p < sql/rollback_seed_cars_100.sql
 
 > 默认连接：`localhost:3306 / car_rental / root / change-me`，
 > 可用 `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USERNAME` / `DB_PASSWORD` 覆盖。
+> `application.yml` 里的口令是占位值，**本地直接启动后端前必须先设置 `DB_PASSWORD` 环境变量**（或走 `docker compose`，它会读 `.env`）。
 
 **3. 后端（:8080）**
 
